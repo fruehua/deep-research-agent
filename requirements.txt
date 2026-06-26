@@ -1,0 +1,15 @@
+# 编排框架
+langchain>=0.1.0
+langgraph>=0.0.20
+# DeepSeek 模型集成
+langchain-deepseek>=0.1.0
+# 免费联网检索（无需 key）
+duckduckgo-search>=6.0.0
+# 配置
+python-dotenv>=1.0.0
+# REST API
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+
+# 接口数据校验(FastAPI 依赖，显式列出)
+pydantic>=2.0
