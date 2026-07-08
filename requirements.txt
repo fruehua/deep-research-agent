@@ -13,3 +13,11 @@ uvicorn[standard]>=0.27.0
 
 # 接口数据校验(FastAPI 依赖，显式列出)
 pydantic>=2.0
+
+# 把检索工具封装为标准 MCP Server(Model Context Protocol)
+mcp>=1.0.0
+# Windows 上 mcp 依赖 pywin32；非 Windows 会自动忽略这一行
+pywin32>=306 ; sys_platform == "win32"
+
+# HotpotQA 评测：加载权威多跳问答基准
+datasets>=2.14.0

@@ -9,3 +9,13 @@ venv/
 .idea/
 .vscode/
 reports/
+
+# 评测数据集缓存与结果（体积大/可复现，不入库）
+evaluation/*.parquet
+eval_report_results.json
+eval_hotpotqa_results*.json
+eval_hotpotqa_run*.log
+eval_hotpotqa_*.log
+
+# 简历素材（内部准备用，不公开）
+项目二简历素材.md
