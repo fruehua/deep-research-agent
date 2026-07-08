@@ -40,6 +40,13 @@ class DeepResearchAgent:
                 out.append(s)
         return out
 
+    @staticmethod
+    def _normalize(q: str) -> str:
+        """归一化子问题文本用于去重比较：去空白、去常见标点、转小写。
+        只能捕获逐字/近似重复，无法识别改写后的语义重复（已知局限）。"""
+        import re
+        return re.sub(r"[\s，。？！?!、,.]", "", q).lower()
+
     # ---------- 角色节点 ----------
     def planner_node(self, state: ResearchState) -> Dict[str, Any]:
         """主管(orchestrator)：把课题拆成子问题，分发给子研究员(worker)"""
@@ -95,8 +102,11 @@ class DeepResearchAgent:
 
     def reflector_node(self, state: ResearchState) -> Dict[str, Any]:
         findings = "\n".join(f"- {g['sub_q']}: {g['snippet'][:120]}" for g in state["gathered"])
+        asked = [n["sub_q"] for n in state["notes"]]
+        asked_block = "\n".join(f"- {q}" for q in asked) or "（无）"
         text = self.llm.invoke(
-            REFLECT_PROMPT.format(topic=state["topic"], findings=findings)
+            REFLECT_PROMPT.format(topic=state["topic"], findings=findings,
+                                  asked_questions=asked_block)
         ).content.strip()
         iterations = state["iterations"] + 1
 
@@ -107,11 +117,20 @@ class DeepResearchAgent:
                     "trajectory": state["trajectory"] + [log]}
 
         _DROP = ("补充子问题", "如下", "无法支撑", "严重不相关", "资料摘要", "缺口", "以下")
-        new_qs = [q for q in self._parse_lines(text)
-                  if not q.endswith("：") and not q.endswith(":")
-                  and not any(w in q for w in _DROP)]
+        candidates = [q for q in self._parse_lines(text)
+                      if not q.endswith("：") and not q.endswith(":")
+                      and not any(w in q for w in _DROP)]
+
+        # 过滤掉与历史已问子问题逐字/近似重复的项，防止 Reflector 在同一个缺口上原地打转
+        asked_norm = {self._normalize(q) for q in asked}
+        new_qs = [q for q in candidates if self._normalize(q) not in asked_norm]
+        dropped = len(candidates) - len(new_qs)
+
         log = f"[反思] 仍有缺口，补 {len(new_qs)} 个子问题继续检索（第 {iterations} 轮）"
+        if dropped:
+            log += f"，过滤掉 {dropped} 个与历史重复的子问题"
         print(log)
+        # 若候选全被过滤（模型想不出新角度），视为该缺口已无法继续深挖，直接进入撰写
         return {"plan": new_qs, "iterations": iterations,
                 "trajectory": state["trajectory"] + [log]}
 
